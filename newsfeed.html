@@ -1,0 +1,136 @@
+{% extends 'base.html' %} {% block content %}
+
+<!-- Feed Container -->
+<div class="container mt-3" id="feed">
+  {% for post in posts %}
+  <div class="card mb-3 shadow-sm post-card">
+    <div class="card-header d-flex align-items-center">
+      <!-- Author avatar -->
+      {% if post.author.avatar %}
+      <a href="{% url 'profile' username=post.author.username %}">
+        <img
+          src="{{ post.author.avatar.url }}"
+          class="rounded-circle me-2"
+          width="40"
+          height="40"
+        />
+      </a>
+      {% else %}
+      <a href="{% url 'profile' username=post.author.username %}">
+        <img
+          src="https://via.placeholder.com/40"
+          class="rounded-circle me-2"
+          width="40"
+          height="40"
+        />
+      </a>
+      {% endif %}
+      <a
+        href="{% url 'profile' username=post.author.username %}"
+        class="text-dark text-decoration-none"
+      >
+        <strong>{{ post.author.username }}</strong>
+      </a>
+    </div>
+
+    <div class="card-body">
+      {% if post.image %}
+      <img src="{{ post.image.url }}" class="img-fluid rounded mb-2" />
+      {% endif %} {% if post.video %}
+      <video controls class="w-100 rounded mb-2">
+        <source src="{{ post.video.url }}" type="video/mp4" />
+      </video>
+      {% endif %}
+      <p>{{ post.caption }}</p>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between">
+      <button class="btn btn-sm btn-outline-primary btn-like">Like</button>
+      <a
+        href="{% url 'post_detail' post.id %}"
+        class="btn btn-sm btn-outline-secondary"
+        >Comments</a
+      >
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-center text-muted">No posts yet. Start by creating one!</p>
+  {% endfor %}
+
+  <!-- Pagination info for JS -->
+  {% if posts.has_next %}
+  <a
+    href="?page={{ posts.next_page_number }}"
+    id="next-page-link"
+    style="display: none"
+  ></a>
+  {% endif %}
+</div>
+
+<!-- Floating Create Post Button -->
+<a
+  href="{% url 'create_post' %}"
+  class="btn btn-success rounded-circle shadow"
+  style="
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    text-decoration: none;
+  "
+>
+  +
+</a>
+
+<!-- Scripts -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Like button toggle
+    document.querySelectorAll(".btn-like").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        btn.classList.toggle("btn-primary");
+        btn.classList.toggle("btn-outline-primary");
+        btn.innerText = btn.innerText === "Like" ? "Liked" : "Like";
+      });
+    });
+
+    // Infinite scroll
+    let loading = false;
+    window.addEventListener("scroll", function () {
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = window.scrollY;
+
+      if (scrolled >= scrollable - 100 && !loading) {
+        const nextLink = document.getElementById("next-page-link");
+        if (nextLink) {
+          loading = true;
+          fetch(nextLink.href)
+            .then((response) => response.text())
+            .then((data) => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(data, "text/html");
+              const newPosts = htmlDoc.querySelectorAll(".post-card");
+              const feed = document.getElementById("feed");
+              newPosts.forEach((post) => feed.appendChild(post));
+
+              const newNext = htmlDoc.getElementById("next-page-link");
+              if (newNext) {
+                nextLink.href = newNext.href;
+              } else {
+                nextLink.remove();
+              }
+              loading = false;
+            });
+        }
+      }
+    });
+  });
+</script>
+
+{% endblock %}
